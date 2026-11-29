@@ -1,0 +1,69 @@
+
+name: Update GitHub Profile Stats
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+
+  workflow_dispatch:
+
+  push:
+    paths:
+      - ".github/workflows/update-stats.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-stats
+  cancel-in-progress: false
+
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Create assets directory
+        run: mkdir -p assets
+
+      - name: Generate GitHub Statistics
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: username=sithumravishka&show_icons=true&theme=tokyonight&hide_border=true&bg_color=0D1117
+          path: assets/github-stats.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_error: true
+
+      - name: Generate Top Languages
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: top-langs
+          options: username=sithumravishka&layout=compact&theme=tokyonight&hide_border=true&bg_color=0D1117&langs_count=8
+          path: assets/top-langs.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_error: true
+
+      - name: Generate GitHub Streak
+        uses: DenverCoder1/github-readme-streak-stats@v1
+        with:
+          options: user=sithumravishka&theme=tokyonight&hide_border=true&background=0D1117&disable_animations=true
+          path: assets/github-streak.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit generated SVG files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add assets/*.svg
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore: update GitHub profile stats"
+            git push
+          fi
